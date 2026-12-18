@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8-Puzzle Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #ffffff;
+      color: #111111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: -0.5px;
+    }
+
+    p.subtitle {
+      color: #555555;
+      margin-bottom: 32px;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    .btn {
+      width: 100%;
+      max-width: 260px;
+      padding: 14px 24px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+      margin-bottom: 14px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: #111111;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: #333333;
+    }
+
+    .btn-secondary {
+      background-color: #f0f0f0;
+      color: #111111;
+      border: 1px solid #dddddd;
+    }
+
+    .btn-secondary:hover {
+      background-color: #e4e4e4;
+    }
+
+    /* AI Instructions Box */
+    .ai-box {
+      background-color: #f7f7f7;
+      border: 1px solid #e2e2e2;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: left;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      margin-bottom: 24px;
+      width: 100%;
+    }
+
+    .ai-box h2 {
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+      color: #111;
+    }
+
+    .ai-box ul {
+      padding-left: 18px;
+      margin: 10px 0;
+    }
+
+    .ai-box code {
+      background-color: #e9e9e9;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.88rem;
+    }
+
+    /* Game Board (matches the uploaded image style) */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 300px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #444;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 92px);
+      grid-template-rows: repeat(3, 92px);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .tile {
+      width: 92px;
+      height: 92px;
+      background-color: #f0f0f0;
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 2rem;
+      font-weight: 400;
+      color: #111111;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .tile:hover {
+      background-color: #e6e6e6;
+    }
+
+    .tile.empty {
+      background-color: transparent;
+      cursor: default;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 300px;
+      margin-bottom: 12px;
+    }
+
+    .controls .btn {
+      margin-bottom: 0;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+    }
+
+    .win-banner {
+      display: none;
+      background-color: #e6f7ea;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      width: 100%;
+      max-width: 300px;
+    }
+
+    .win-banner.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Home Screen -->
+  <section id="home-screen" class="screen active">
+    <h1>8-Puzzle</h1>
+    <p class="subtitle">Arrange the numbered tiles in order from 1 to 8, leaving the bottom-right space empty.</p>
+    <button id="btn-start" class="btn btn-primary">Start</button>
+    <button id="btn-ai" class="btn btn-secondary">Enter if you are an AI</button>
+  </section>
+
+  <!-- 2. AI Instructions Screen -->
+  <section id="ai-screen" class="screen">
+    <h1>AI Agent Briefing</h1>
+    <div class="ai-box" id="ai-instructions">
+      <h2>How to Play (8-Puzzle)</h2>
+      <p><strong>Objective:</strong> Rearrange the 3×3 grid so the tiles are ordered from <code>1</code> to <code>8</code> row by row, with the empty slot at the bottom-right:</p>
+      <p style="text-align:center; margin:8px 0;"><code>[1, 2, 3, 4, 5, 6, 7, 8, null]</code></p>
+      <ul>
+        <li><strong>Starting State:</strong> <code>[3, 5, 8, 4, 6, 7, 1, 2, null]</code></li>
+        <li><strong>Legal Moves:</strong> Only a tile horizontally or vertically adjacent to the empty slot can slide into it.</li>
+        <li><strong>Mouse Control:</strong> Click any adjacent numbered tile (<code>.tile</code>) to move it into the empty slot.</li>
+        <li><strong>Keyboard Control:</strong> Press <code>ArrowUp</code>, <code>ArrowDown</code>, <code>ArrowLeft</code>, or <code>ArrowRight</code> to slide a tile into the empty slot in that direction.</li>
+        <li><strong>Win Condition:</strong> All tiles match the goal state. A win banner will appear with the total move count.</li>
+      </ul>
+    </div>
+    <button id="btn-ai-play" class="btn btn-primary">Start Playing</button>
+    <button id="btn-ai-back" class="btn btn-secondary">Back to Home</button>
+  </section>
+
+  <!-- 3. Game Screen -->
+  <section id="game-screen" class="screen">
+    <h1>8-Puzzle</h1>
+    <div class="stats">
+      <span id="moves-display">Moves: 0</span>
+      <span id="status-display">In Progress</span>
+    </div>
+
+    <div id="win-banner" class="win-banner">Solved! Great job!</div>
+
+    <div id="board" class="board" aria-label="8-Puzzle Board"></div>
+
+    <div class="controls">
+      <button id="btn-reset" class="btn btn-secondary">Reset</button>
+      <button id="btn-shuffle" class="btn btn-primary">Shuffle</button>
+    </div>
+    <button id="btn-home" class="btn btn-secondary" style="max-width:300px; padding:10px;">Back to Home</button>
+  </section>
+
+  <script>
+    // Initial state matching the provided image: 3, 5, 8 / 4, 6, 7 / 1, 2, empty
+    const INITIAL_STATE = [3, 5, 8, 4, 6, 7, 1, 2, null];
+    const GOAL_STATE = [1, 2, 3, 4, 5, 6, 7, 8, null];
+
+    let state = [...INITIAL_STATE];
+    let moves = 0;
+
+    // Screen elements
+    const homeScreen = document.getElementById('home-screen');
+    const aiScreen = document.getElementById('ai-screen');
+    const gameScreen = document.getElementById('game-screen');
+
+    // Game elements
+    const boardEl = document.getElementById('board');
+    const movesEl = document.getElementById('moves-display');
+    const statusEl = document.getElementById('status-display');
+    const winBannerEl = document.getElementById('win-banner');
+
+    function showScreen(screen) {
+      [homeScreen, aiScreen, gameScreen].forEach(s => s.classList.remove('active'));
+      screen.classList.add('active');
+    }
+
+    // Navigation
+    document.getElementById('btn-start').addEventListener('click', () => showScreen(gameScreen));
+    document.getElementById('btn-ai').addEventListener('click', () => showScreen(aiScreen));
+    document.getElementById('btn-ai-play').addEventListener('click', () => showScreen(gameScreen));
+    document.getElementById('btn-ai-back').addEventListener('click', () => showScreen(homeScreen));
+    document.getElementById('btn-home').addEventListener('click', () => showScreen(homeScreen));
+
+    // Controls
+    document.getElementById('btn-reset').addEventListener('click', resetGame);
+    document.getElementById('btn-shuffle').addEventListener('click', shuffleGame);
+
+    function isSolved() {
+      return state.every((val, idx) => val === GOAL_STATE[idx]);
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      state.forEach((value, index) => {
+        const tile = document.createElement('button');
+        tile.className = 'tile' + (value === null ? ' empty' : '');
+        tile.setAttribute('data-index', index);
+        tile.setAttribute('data-value', value === null ? 'empty' : value);
+        tile.style.border = 'none';
+
+        if (value !== null) {
+          tile.textContent = value;
+          tile.setAttribute('aria-label', `Tile ${value}`);
+          tile.addEventListener('click', () => tryMove(index));
+        } else {
+          tile.setAttribute('aria-label', 'Empty space');
+          tile.disabled = true;
+        }
+        boardEl.appendChild(tile);
+      });
+
+      movesEl.textContent = `Moves: ${moves}`;
+
+      if (isSolved()) {
+        statusEl.textContent = 'Solved';
+        winBannerEl.classList.add('show');
+      } else {
+        statusEl.textContent = 'In Progress';
+        winBannerEl.classList.remove('show');
+      }
+    }
+
+    function tryMove(index) {
+      const emptyIndex = state.indexOf(null);
+      const row = Math.floor(index / 3);
+      const col = index % 3;
+      const emptyRow = Math.floor(emptyIndex / 3);
+      const emptyCol = emptyIndex % 3;
+
+      const isAdjacent = Math.abs(row - emptyRow) + Math.abs(col - emptyCol) === 1;
+      if (!isAdjacent) return false;
+
+      // Swap tile and empty space
+      [state[index], state[emptyIndex]] = [state[emptyIndex], state[index]];
+      moves++;
+      render();
+      return true;
+    }
+
+    // Keyboard arrow support
+    window.addEventListener('keydown', (e) => {
+      if (!gameScreen.classList.contains('active')) return;
+      const emptyIndex = state.indexOf(null);
+      const emptyRow = Math.floor(emptyIndex / 3);
+      const emptyCol = emptyIndex % 3;
+
+      let targetIndex = -1;
+      if (e.key === 'ArrowUp' && emptyRow < 2) targetIndex = emptyIndex + 3;       // tile below moves up
+      if (e.key === 'ArrowDown' && emptyRow > 0) targetIndex = emptyIndex - 3;     // tile above moves down
+      if (e.key === 'ArrowLeft' && emptyCol < 2) targetIndex = emptyIndex + 1;     // tile right moves left
+      if (e.key === 'ArrowRight' && emptyCol > 0) targetIndex = emptyIndex - 1;    // tile left moves right
+
+      if (targetIndex !== -1) {
+        e.preventDefault();
+        tryMove(targetIndex);
+      }
+    });
+
+    function resetGame() {
+      state = [...INITIAL_STATE];
+      moves = 0;
+      render();
+    }
+
+    // Shuffle by making valid random moves so the puzzle is always solvable
+    function shuffleGame() {
+      state = [...GOAL_STATE];
+      let lastEmpty = -1;
+      for (let i = 0; i < 120; i++) {
+        const emptyIndex = state.indexOf(null);
+        const r = Math.floor(emptyIndex / 3);
+        const c = emptyIndex % 3;
+        const neighbors = [];
+        if (r > 0) neighbors.push(emptyIndex - 3);
+        if (r < 2) neighbors.push(emptyIndex + 3);
+        if (c > 0) neighbors.push(emptyIndex - 1);
+        if (c < 2) neighbors.push(emptyIndex + 1);
+
+        const validNeighbors = neighbors.filter(n => n !== lastEmpty);
+        const pick = validNeighbors[Math.floor(Math.random() * validNeighbors.length)];
+        lastEmpty = emptyIndex;
+        [state[pick], state[emptyIndex]] = [state[emptyIndex], state[pick]];
+      }
+      moves = 0;
+      render();
+    }
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
